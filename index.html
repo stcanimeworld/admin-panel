@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STC PRO - Final Premium Dashboard</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Blogger Reset */
+        #header-wrapper, .sidebar-wrapper, .footer-wrapper, .post-footer, #blog-pager, .comments, .titlewrapper { display:none !important; }
+        
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            --sidebar-bg: #0f172a;
+            --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            --glass: rgba(255, 255, 255, 0.8);
+        }
+
+        body, html { 
+            margin: 0 !important; padding: 0 !important; 
+            overflow-x: hidden; background: var(--bg-gradient) !important; 
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+            color: #1e293b;
+        }
+
+        /* Sidebar */
+        .sidebar { 
+            width: 280px; height: 100vh; background: var(--sidebar-bg); 
+            color: white; position: fixed; left: 0; top: 0; z-index: 1000; 
+            padding: 40px 20px; transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 10px 0 30px rgba(0,0,0,0.1);
+        }
+        .sidebar.collapsed { transform: translateX(-100%); }
+
+        .sidebar-brand { 
+            font-size: 28px; font-weight: 800; text-align: center; 
+            margin-bottom: 50px; background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            display: block; letter-spacing: -1px;
+        }
+
+        .nav-item { 
+            padding: 14px 20px; border-radius: 16px; cursor: pointer; 
+            display: flex; align-items: center; gap: 15px; color: #94a3b8; 
+            margin-bottom: 12px; transition: all 0.3s ease;
+        }
+        .nav-item.active { background: var(--primary); color: white; box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.4); }
+
+        /* Floating Toggle Button */
+        .toggle-btn { 
+            position: fixed; left: 260px; top: 30px; width: 40px; height: 40px; 
+            background: white; color: var(--primary); border-radius: 12px; 
+            display: flex; align-items: center; justify-content: center; 
+            cursor: pointer; z-index: 1001; transition: all 0.5s; 
+            box-shadow: var(--card-shadow); border: 1px solid #e2e8f0;
+        }
+        .sidebar.collapsed + .toggle-btn { left: 30px; transform: rotate(180deg); }
+
+        /* Main Wrapper (Fixed Padding & Margin) */
+        .main-content { 
+            margin-left: 280px; 
+            padding: 60px 50px; /* সাইডবার থেকে টেক্সট দূরে সরানোর জন্য প্যাডিং বাড়ানো হয়েছে */
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); 
+            min-height: 100vh;
+        }
+        .main-content.expanded { margin-left: 0; padding-top: 100px; }
+
+        /* Dashboard Cards */
+        .grid-container { 
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); 
+            gap: 25px; margin-bottom: 40px; 
+        }
+        .stat-card { 
+            background: white; padding: 30px; border-radius: 24px; 
+            display: flex; align-items: center; gap: 20px; 
+            box-shadow: var(--card-shadow); border: 1px solid rgba(255,255,255,0.5);
+        }
+        .icon-box { width: 55px; height: 55px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+        .blue-icon { background: #eef2ff; color: #6366f1; }
+        .purple-icon { background: #faf5ff; color: #a855f7; }
+
+        /* Form & Boxes */
+        .glass-box { 
+            background: var(--glass); backdrop-filter: blur(10px);
+            padding: 35px; border-radius: 28px; box-shadow: var(--card-shadow); 
+            margin-bottom: 30px; border: 1px solid white;
+        }
+        input, select { 
+            width: 100%; padding: 15px 20px; border: 1.5px solid #e2e8f0; 
+            border-radius: 16px; outline: none; margin-bottom: 20px; background: white;
+        }
+        .btn-pro { 
+            background: var(--primary); color: white; border: none; 
+            padding: 16px 30px; border-radius: 16px; font-weight: 700; 
+            cursor: pointer; width: 100%; transition: all 0.3s;
+        }
+        .btn-pro:hover { transform: scale(1.01); background: var(--primary-dark); }
+
+        /* History Items */
+        .link-item {
+            background: white; padding: 18px 25px; border-radius: 18px;
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 15px; border: 1px solid #f1f5f9;
+        }
+        .trash-btn { color: #ef4444; cursor: pointer; padding: 10px; background: #fef2f2; border-radius: 10px; }
+
+        /* Auth UI */
+        .auth-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+        .auth-card { background: white; padding: 50px; border-radius: 32px; width: 100%; max-width: 400px; text-align: center; box-shadow: var(--card-shadow); }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; padding: 30px 20px; }
+            .toggle-btn { left: 20px; top: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Login UI -->
+<div id="login-section" class="auth-screen">
+    <div class="auth-card">
+        <div class="sidebar-brand">STC PRO</div>
+        <h2 style="font-weight: 800;">Welcome Back</h2>
+        <input type="email" id="email" placeholder="Email Address">
+        <input type="password" id="password" placeholder="Password">
+        <button class="btn-pro" onclick="login()">Login to Dashboard</button>
+        <button class="btn-pro" style="background: white; color: #1e293b; border: 1px solid #e2e8f0; margin-top: 15px;" onclick="googleLogin()">
+            Sign in with Google
+        </button>
+    </div>
+</div>
+
+<!-- Dashboard UI -->
+<div id="dashboard-section" class="hidden">
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-brand">STC PRO</div>
+        <div class="nav-item active"><i class="fa-solid fa-house"></i> Dashboard</div>
+        <div class="nav-item" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</div>
+    </div>
+    
+    <div class="toggle-btn" onclick="toggleSidebar()"><i class="fa-solid fa-chevron-left"></i></div>
+
+    <div class="main-content" id="main-content">
+        <div style="margin-bottom: 40px;">
+            <h2 id="welcome-text" style="font-size: 28px; font-weight: 800;">Hello</h2>
+            <p style="color: #64748b;">Manage your anime and tournament links effortlessly.</p>
+        </div>
+
+        <div class="grid-container">
+            <div class="stat-card">
+                <div class="icon-box blue-icon"><i class="fa-solid fa-bolt"></i></div>
+                <div><span id="user-today-clicks" style="font-size: 26px; font-weight: 800;">0</span><br><small>Clicks Today</small></div>
+            </div>
+            <div class="stat-card">
+                <div class="icon-box purple-icon"><i class="fa-solid fa-link"></i></div>
+                <div><span id="total-links" style="font-size: 26px; font-weight: 800;">0</span><br><small>Total Links</small></div>
+            </div>
+        </div>
+
+        <div class="glass-box">
+            <h3><i class="fa-solid fa-plus-circle"></i> Create Short Link</h3>
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+                <input type="text" id="target-url" placeholder="https://your-link.com">
+                <select id="link-steps">
+                    <option value="1">1 Page</option><option value="2">2 Pages</option><option value="3">3 Pages</option><option value="4" selected>4 Pages</option>
+                </select>
+            </div>
+            <button class="btn-pro" onclick="shortenLink()">Generate Short Link</button>
+
+            <div id="result-box" class="hidden" style="margin-top:25px; padding:20px; background: #f1f5f9; border-radius:20px; border: 2px dashed #cbd5e1;">
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="text" id="gen-url" readonly style="margin:0; border:none; background:transparent; font-weight:700; color:var(--primary);">
+                    <button onclick="copyLink()" class="btn-pro" style="width: auto; padding: 12px 20px;">Copy</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-box">
+            <h3><i class="fa-solid fa-history"></i> My Links</h3>
+            <div id="links-list-container"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyBE54MB5e9zAsCr-40sh_rbGU8nwylFI_w",
+        authDomain: "mylinkshortener-77ff0.firebaseapp.com",
+        databaseURL: "https://mylinkshortener-77ff0-default-rtdb.firebaseio.com",
+        projectId: "mylinkshortener-77ff0",
+        storageBucket: "mylinkshortener-77ff0.firebasestorage.app",
+        messagingSenderId: "219157672598",
+        appId: "1:219157672598:web:619402200b2168408e08b7"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+    const firstPage = "https://stc-page-1.blogspot.com/";
+
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('collapsed');
+        document.getElementById('main-content').classList.toggle('expanded');
+    }
+
+    auth.onAuthStateChanged(user => {
+        if (user) {
+            document.getElementById('login-section').classList.add('hidden');
+            document.getElementById('dashboard-section').classList.remove('hidden');
+            document.getElementById('welcome-text').innerText = "Hello, " + user.email.split('@')[0].toUpperCase();
+            loadData(user.uid);
+        } else {
+            document.getElementById('login-section').classList.remove('hidden');
+            document.getElementById('dashboard-section').classList.add('hidden');
+        }
+    });
+
+    function login() { auth.signInWithEmailAndPassword(document.getElementById('email').value, document.getElementById('password').value).catch(e => alert(e.message)); }
+    function googleLogin() { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
+    function logout() { auth.signOut(); }
+
+    function shortenLink() {
+        const url = document.getElementById('target-url').value;
+        const steps = document.getElementById('link-steps').value;
+        if(!url.includes('http')) return alert("Invalid URL");
+        const id = Math.random().toString(36).substr(2, 6);
+        db.ref('links/' + id).set({ target: url, owner: auth.currentUser.uid, steps: parseInt(steps) }).then(() => {
+            db.ref('users/' + auth.currentUser.uid + '/links/' + id).set({ target: url });
+            document.getElementById('gen-url').value = firstPage + "?id=" + id;
+            document.getElementById('result-box').classList.remove('hidden');
+        });
+    }
+
+    function loadData(uid) {
+        db.ref('users/'+uid+'/links').on('value', snap => {
+            const list = document.getElementById('links-list-container');
+            list.innerHTML = "";
+            let count = 0;
+            snap.forEach(child => {
+                count++;
+                const short = firstPage + "?id=" + child.key;
+                list.innerHTML += `
+                <div class="link-item">
+                    <div><a href="${short}" target="_blank" style="color:var(--primary); font-weight:700; text-decoration:none;">${child.key}</a><br>
+                    <small style="color:#64748b">${child.val().target.substring(0,30)}...</small></div>
+                    <div class="trash-btn" onclick="delLink('${child.key}')"><i class="fa-solid fa-trash"></i></div>
+                </div>`;
+            });
+            document.getElementById('total-links').innerText = count;
+        });
+        const today = new Date().toISOString().slice(0, 10);
+        db.ref('analytics/'+uid+'/'+today+'/total').on('value', s => document.getElementById('user-today-clicks').innerText = s.val() || 0);
+    }
+
+    function delLink(id) { if(confirm("Delete?")) { db.ref('links/'+id).remove(); db.ref('users/'+auth.currentUser.uid+'/links/'+id).remove(); } }
+    function copyLink() { document.getElementById('gen-url').select(); document.execCommand('copy'); alert("Copied!"); }
+</script>
+</body>
+</html>
